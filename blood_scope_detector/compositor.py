@@ -4,12 +4,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from io import BytesIO
 import math
-from typing import Mapping
+from typing import TYPE_CHECKING, Mapping
 
 import numpy as np
-from srctools.vtf import VTF, VTFFlags
 
-from .recipes import Graph, Node, Recipes, normalize_texture_path
+if TYPE_CHECKING:
+    from .recipes import Graph, Node, Recipes
 
 _IA = 16807
 _IM = 2147483647
@@ -306,6 +306,9 @@ class Textures:
         self._cache: dict[str, LoadedTexture] = {}
 
     def get(self, texture_name: str) -> LoadedTexture:
+        from srctools.vtf import VTF, VTFFlags
+        from .recipes import normalize_texture_path
+
         key = normalize_texture_path(texture_name)
         cached = self._cache.get(key)
         if cached is not None:

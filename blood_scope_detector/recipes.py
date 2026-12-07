@@ -12,15 +12,7 @@ from srctools.vpk import VPK
 from srctools.vtf import VTF
 
 from . import tf_proto_def_messages_pb2 as pb
-
-WEARS: tuple[str, ...] = (
-    'factory-new',
-    'minimal-wear',
-    'field-tested',
-    'well-worn',
-    'battle-scarred',
-)
-TEAMS: tuple[str, ...] = ('red', 'blu')
+from .inputs import TEAMS, WEARS
 
 SNIPER_RIFLE_DEFINDEX = 201
 _DEFAULT_MATERIAL = 'models/weapons/c_models/c_sniperrifle/c_sniperrifle'

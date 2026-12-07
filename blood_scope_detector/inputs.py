@@ -1,7 +1,14 @@
 """Identify a retail application without interpreting its random seed."""
 from pathlib import Path
 
-from srctools import Keyvalues, KeyValError
+WEARS: tuple[str, ...] = (
+    'factory-new',
+    'minimal-wear',
+    'field-tested',
+    'well-worn',
+    'battle-scarred',
+)
+TEAMS: tuple[str, ...] = ('red', 'blu')
 
 
 def decimal(text: str) -> int:
@@ -19,6 +26,8 @@ def seed_value(text: str) -> int:
 
 def steam_tf_dir(steamapps: Path) -> Path | None:
     """Follow Steam's app registration and manifest, not folder-name guesses."""
+    from srctools import KeyValError, Keyvalues
+
     registry = steamapps / 'libraryfolders.vdf'
     if not registry.is_file():
         return None

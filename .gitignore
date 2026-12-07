@@ -14,3 +14,4 @@ dist/
 *.png
 *.tga
 *.jpg
+*.npz
