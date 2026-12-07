@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+import re
 from struct import unpack_from
 from typing import Mapping
 
@@ -135,12 +136,31 @@ def _default_spec_path(base: str) -> str:
     return f'{cleaned}_s'
 
 
-def _is_blood_stage(op: str, var_sources: Mapping[str, str]) -> bool:
+def _is_blood_stage(op: str, params: Mapping[str, str], var_sources: Mapping[str, str]) -> bool:
     if op != 'texture_lookup':
         return False
     if var_sources.get('texture') == 'texture_blood':
         return True
-    return any(name.startswith('blood_') for name in var_sources.values())
+    if any(name.startswith('blood_') for name in var_sources.values()):
+        return True
+    # Legacy Gun Mettle / Tough Break skins hardcode wear blood as a literal
+    # path without variable indirection (distinct from base patterns like bone_blood).
+    tex = params.get('texture', '').strip().replace('\\', '/').lower()
+    return tex.startswith('patterns/paint_blood')
+
+
+def _load_sniper_defindices(tf_dir: Path) -> frozenset[int]:
+    """Return item defindex 201 plus all legacy decorated Sniper Rifle defindices."""
+    defindices = {SNIPER_RIFLE_DEFINDEX}
+    items_game = tf_dir / 'scripts' / 'items' / 'items_game.txt'
+    if items_game.is_file():
+        text = items_game.read_text(encoding='utf-8-sig', errors='replace')
+        for match in re.finditer(
+            r'"(\d+)"\s*\{\s*[^}]*"prefab"\s*"[^"]*paintkit_weapon_sniperrifle[^"]*"',
+            text,
+        ):
+            defindices.add(int(match.group(1)))
+    return frozenset(defindices)
 
 
 class Recipes:
@@ -149,6 +169,7 @@ class Recipes:
     def __init__(self, tf_dir: Path | str) -> None:
         self.tf_dir = Path(tf_dir)
         self._defs = _load_vpd(self.tf_dir / 'scripts' / 'protodefs' / 'proto_defs.vpd')
+        self._sniper_defindices = _load_sniper_defindices(self.tf_dir)
         misc_path = self.tf_dir / 'tf2_misc_dir.vpk'
         tex_path = self.tf_dir / 'tf2_textures_dir.vpk'
         if not misc_path.is_file() or not tex_path.is_file():
@@ -185,7 +206,7 @@ class Recipes:
             item_def = self._defs.get((ref.type, ref.defindex))
             if item_def is None:
                 raise KeyError(f'missing item definition template ({ref.type}, {ref.defindex})')
-            if item_def.item_definition_index == SNIPER_RIFLE_DEFINDEX:
+            if item_def.item_definition_index in self._sniper_defindices:
                 return item, item_def
         return None
 
@@ -303,7 +324,7 @@ class Recipes:
                     children=children,
                     select=tuple(selects),
                     stickers=tuple(stickers),
-                    is_blood=_is_blood_stage(op, var_sources),
+                    is_blood=_is_blood_stage(op, params, var_sources),
                 ))
             else:
                 raise ValueError(f'unknown operation node kind: {which!r}')

@@ -27,7 +27,7 @@ class BundleTests(unittest.TestCase):
 
     def test_bundle_is_compact_and_complete(self):
         self.assertLess(self.summary['bytes'], 3_000_000)
-        self.assertGreater(self.summary['paints'], 100)
+        self.assertGreaterEqual(self.summary['paints'], 177)
         self.assertEqual(self.summary['lens_texels'], 11586)
 
     def test_exact_parity_with_retail_cases(self):
@@ -48,7 +48,7 @@ class BundleTests(unittest.TestCase):
         recipes = Recipes(self.tf_dir)
         textures = Textures(recipes)
         x, y = lens_texels(self.tf_dir, 2048, 2048)
-        for paint in (109, 287, 302, 400, 427):
+        for paint in (14, 64, 66, 82, 109, 287, 302, 400, 427):
             for wear in ('factory-new', 'well-worn', 'battle-scarred'):
                 graph = recipes.resolve(paint, wear, 'red')
                 for seed in (0, 32896, 4294967296, 18446744073709551615):

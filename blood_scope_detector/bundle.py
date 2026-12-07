@@ -307,6 +307,15 @@ class StandaloneBundle:
                     acc += eval_blood(child)
                 return np.clip(acc, 0.0, 1.0).astype(np.float32)
 
+            if node.op == 'apply_sticker':
+                base_blood = eval_blood(node.children[0]) if node.children else np.zeros(n_pts, dtype=np.float32)
+                mat = st.uv_matrix
+                u = mat[0, 0] * self._u0 + mat[0, 1] * self._v0 + mat[0, 2]
+                v = mat[1, 0] * self._u0 + mat[1, 1] * self._v0 + mat[1, 2]
+                if np.any((u >= 0.0) & (u <= 1.0) & (v >= 0.0) & (v <= 1.0)):
+                    raise ValueError('sticker intersects scope lens; re-export bundle with sticker alpha support')
+                return base_blood
+
             raise ValueError(f'standalone bundle cannot evaluate blood under stage {node.op!r}')
 
         return eval_blood(root)

@@ -5,7 +5,7 @@ Deterministically measure wear-blood coverage on the exposed glass lenses of a W
 Instead of classifying screenshots or looking for red pixels, Blood Scope Detector resolves the retail paintkit graph, reproduces Source's seeded 2D texture composition on CPU, and measures effective wear-blood opacity across the verified LOD0 scope-lens UVs.
 
 Supports two modes:
-- **Standalone / Headless Server Mode**: Runs from a single **~1.1 MB `.npz` bundle** with **only `numpy`** installed — no TF2 installation, no Steam, no `srctools`/`protobuf`/`Pillow`.
+- **Standalone / Headless Server Mode**: Runs from a single **~1.3 MB `.npz` bundle** covering all 177 Sniper Rifle skins (163 War Paints + 14 Gun Mettle & Tough Break decorated rifles) with **only `numpy`** installed — no TF2 installation, no Steam, no `srctools`/`protobuf`/`Pillow`.
 - **Direct Retail Mode**: Reads directly from a local Team Fortress 2 installation (`scripts/protodefs/proto_defs.vpd`, `tf2_misc_dir.vpk`, `tf2_textures_dir.vpk`), ignoring `tf/custom` mods.
 
 ## Installation
@@ -37,10 +37,10 @@ To regenerate the local protobuf bindings from Valve's pinned public Source SDK 
 
 ```bash
 python -m blood_scope_detector export-bundle blood_scope_bundle.npz
-# -> {"path": "blood_scope_bundle.npz", "bytes": 1172264, "paints": 163, "unique_trees": 285, "blood_textures": 7, "lens_texels": 11586}
+# -> {"path": "blood_scope_bundle.npz", "bytes": 1318732, "paints": 177, "unique_trees": 355, "blood_textures": 8, "lens_texels": 11586}
 ```
 
-2. **Copy `blood_scope_bundle.npz` (~1.1 MB)** to your server (or Docker image) and run with `--bundle` or `BLOOD_SCOPE_BUNDLE`:
+2. **Copy `blood_scope_bundle.npz` (~1.3 MB)** to your server (or Docker image) and run with `--bundle` or `BLOOD_SCOPE_BUNDLE`:
 
 ```bash
 python -m blood_scope_detector 32896 --paint 305 --wear battle-scarred --bundle blood_scope_bundle.npz
@@ -116,7 +116,7 @@ python -m blood_scope_detector 32896 --paint 427 --wear battle-scarred
 
 ## How It Works
 
-1. **Recipe resolution (`recipes.py`)**: Parses `proto_defs.vpd` and resolves Sniper Rifle (item def `201`) paintkit operation trees and variable overrides in SDK order across all five wear slots, preserving wear-blood variable provenance.
+1. **Recipe resolution (`recipes.py`)**: Parses `proto_defs.vpd` and `items_game.txt` to resolve Sniper Rifle paintkit operation trees and variable overrides in SDK order across all five wear slots (both item def `201` War Paints and the 14 legacy Gun Mettle / Tough Break decorated Sniper Rifle skins), preserving wear-blood provenance while excluding cosmetic base patterns like `bone_blood`.
 2. **Deterministic composition (`compositor.py`)**: Splits the 64-bit seed into interleaved even/odd 32-bit streams for Valve's `CUniformRandomStream`, traverses the full graph pre-order to assign stage transforms and levels, and evaluates effective wear-blood opacity at atlas coordinates.
 3. **Lens geometry (`geometry.py`)**: Verifies SHA-256 hashes of the stock `c_sniperrifle` MDL/VVD/DX90.VTX companions and rasterizes the front and rear glass lens triangles at native atlas resolution (`2048×2048`), excluding the rim, tube, and cap.
 4. **Standalone bundle (`bundle.py`)**: Packs all resolved Sniper Rifle trees, lens UVs, and RGB blood textures into one ~1.1 MB `.npz` file with exact texel-for-texel parity and zero retail dependencies at runtime.
