@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blood-scope-detector"
+version = "0.1.0"
+description = "Detect wear blood covering the lens of a War Painted TF2 Sniper Rifle"
+requires-python = ">=3.12"
+dependencies = ["srctools==2.7.0", "protobuf==7.36.2", "numpy==2.5.5"]
+
+[project.optional-dependencies]
+schema = ["grpcio-tools==1.86.0"]
+
+[tool.setuptools.packages.find]
+include = ["blood_scope_detector*"]
