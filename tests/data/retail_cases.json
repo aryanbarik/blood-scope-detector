@@ -1,0 +1,65 @@
+[
+  {
+    "build": "26937511",
+    "paint": 305,
+    "wear": "battle-scarred",
+    "team": "red",
+    "seed": "32896",
+    "expected": true,
+    "category": "full"
+  },
+  {
+    "build": "26937511",
+    "paint": 305,
+    "wear": "well-worn",
+    "team": "red",
+    "seed": "32896",
+    "expected": true,
+    "category": "full"
+  },
+  {
+    "build": "26937511",
+    "paint": 305,
+    "wear": "battle-scarred",
+    "team": "red",
+    "seed": "532608",
+    "expected": false,
+    "category": "almost-full"
+  },
+  {
+    "build": "26937511",
+    "paint": 305,
+    "wear": "battle-scarred",
+    "team": "red",
+    "seed": "535048",
+    "expected": false,
+    "category": "partial"
+  },
+  {
+    "build": "26937511",
+    "paint": 305,
+    "wear": "field-tested",
+    "team": "red",
+    "seed": "532608",
+    "expected": false,
+    "category": "clean"
+  },
+  {
+    "build": "26937511",
+    "paint": 305,
+    "wear": "factory-new",
+    "team": "red",
+    "seed": "32896",
+    "expected": false,
+    "category": "clean"
+  },
+  {
+    "build": "26937511",
+    "paint": 427,
+    "wear": "battle-scarred",
+    "team": "red",
+    "seed": "32896",
+    "expected": false,
+    "category": "clean"
+  }
+]
