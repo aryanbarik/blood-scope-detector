@@ -81,14 +81,14 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(proc2.returncode, 0, proc2.stderr)
         self.assertEqual(json.loads(proc2.stdout)['category'], 'full')
 
-        # CLI BLOOD_SCOPE_BUNDLE env var
+        # CLI BLOOD_SCOPE_BUNDLE env var (532608 is 99.27% -> full under default >=99% threshold)
         env = dict(os.environ, BLOOD_SCOPE_BUNDLE=str(self.bundle_path))
         proc3 = subprocess.run(
             [sys.executable, '-m', 'blood_scope_detector', '532608', '--paint', '305', '--wear', 'battle-scarred'],
             capture_output=True, text=True, env=env,
         )
         self.assertEqual(proc3.returncode, 0, proc3.stderr)
-        self.assertEqual(json.loads(proc3.stdout)['category'], 'almost-full')
+        self.assertEqual(json.loads(proc3.stdout)['category'], 'full')
 
         # Rejects both --bundle and --tf-dir
         proc4 = subprocess.run(

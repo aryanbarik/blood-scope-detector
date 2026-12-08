@@ -43,7 +43,7 @@ class Command(unittest.TestCase):
                 self.assertGreater(obj['lens_texels'], 0)
                 self.assertEqual(obj['coverage_percent'], 100 * obj['covered_texels'] / obj['lens_texels'])
                 self.assertIn(obj['category'], ('clean', 'partial', 'almost-full', 'full'))
-                self.assertEqual(obj['category'] == 'full', obj['covered_texels'] == obj['lens_texels'])
+                self.assertEqual(obj['category'] == 'full', obj['coverage_percent'] >= 99.0)
         result = call(0, '--paint', 4294967295, '--wear', 'field-tested', '--tf-dir', tf)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, '')

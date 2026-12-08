@@ -66,7 +66,7 @@ Re-export the bundle only when Valve adds new War Paints.
 ## CLI Reference
 
 ```bash
-python -m blood_scope_detector SEED --paint PAINT_ID --wear GRADE [--team red|blu] [--almost-full PERCENT] [--bundle PATH | --tf-dir PATH]
+python -m blood_scope_detector SEED --paint PAINT_ID --wear GRADE [--team red|blu] [--almost-full PERCENT] [--full PERCENT] [--bundle PATH | --tf-dir PATH]
 ```
 
 | Argument | Required | Description |
@@ -75,7 +75,8 @@ python -m blood_scope_detector SEED --paint PAINT_ID --wear GRADE [--team red|bl
 | `--paint PAINT_ID` | Yes | Numeric paint-kit ID (not the inventory asset ID) |
 | `--wear GRADE` | Yes | One of `factory-new`, `minimal-wear`, `field-tested`, `well-worn`, `battle-scarred` |
 | `--team red\|blu` | No | Team variant (`red` by default) |
-| `--almost-full PERCENT` | No | Minimum coverage percentage for `almost-full` (default: `95`) |
+| `--almost-full PERCENT` | No | Minimum coverage percentage for `almost-full` (default: `90`) |
+| `--full PERCENT` | No | Minimum coverage percentage for `full` (default: `99`) |
 | `--bundle PATH` | No | Standalone `.npz` bundle (overrides auto-detection; or set `BLOOD_SCOPE_BUNDLE`) |
 | `--tf-dir PATH` | No | Path to `Team Fortress 2/tf` (auto-detected from Steam App 440 if omitted) |
 
@@ -89,8 +90,8 @@ Valid runs exit `0` and print a single JSON object to stdout:
 
 Categories:
 
-- **`full`**: 100% of tested lens texels have ≥ 50% effective wear-blood opacity.
-- **`almost-full`**: Coverage is at least `--almost-full`% (default 95%) but under 100%, ideal for manual review.
+- **`full`**: At least `--full`% (default `99%`) of tested lens texels have ≥ 50% effective wear-blood opacity.
+- **`almost-full`**: Coverage is at least `--almost-full`% (default `90%`) and below `--full`% (`99%`), ideal for manual review.
 - **`partial`**: Some lens texels are covered, below `--almost-full`%.
 - **`clean`**: 0% wear-blood coverage on the lens (even if the rifle's base paint is red).
 
@@ -104,10 +105,13 @@ Verified against retail TF2 build `26937511`:
 # Full blood scope (Anodized Aloha, Battle-Scarred) -> full (100.0%)
 python -m blood_scope_detector 32896 --paint 305 --wear battle-scarred
 
-# Almost-full blood scope -> almost-full (99.27%)
-python -m blood_scope_detector 532608 --paint 305 --wear battle-scarred
+# Full blood scope (Ocean Mapped, Battle-Scarred) -> full (99.52%)
+python -m blood_scope_detector 15900429504075716002 --paint 437 --wear battle-scarred
 
-# Partial blood scope -> partial (45.33%)
+# Full blood scope on legacy Tough Break skin (Dressed to Kill, Field-Tested) -> full (99.65%)
+python -m blood_scope_detector 4425823016 --paint 78 --wear field-tested
+
+# Partial blood scope (Anodized Aloha, Battle-Scarred) -> partial (45.33%)
 python -m blood_scope_detector 535048 --paint 305 --wear battle-scarred
 
 # Same seed on a different kit with red base paint (Piranha Mania) -> clean (0.0%)

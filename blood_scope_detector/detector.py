@@ -21,21 +21,34 @@ class Coverage:
                 'covered_texels': self.covered_texels, 'lens_texels': self.lens_texels}
 
 
-def classify(opacity: np.ndarray, almost_full: Decimal = Decimal(95)) -> Coverage:
+def classify(opacity: np.ndarray, almost_full: Decimal = Decimal(90), full: Decimal = Decimal(99)) -> Coverage:
     """Input is the effective wear-blood opacity at the selected glass texels only."""
-    if not almost_full.is_finite() or not 0 < almost_full < 100:
-        raise ValueError('almost-full threshold must be strictly between 0 and 100 percent')
+    if not almost_full.is_finite() or not full.is_finite() or not 0 < almost_full < full <= 100:
+        raise ValueError('thresholds must satisfy 0 < almost-full < full <= 100 percent')
     if not opacity.size or not np.isfinite(opacity).all() or opacity.min() < 0 or opacity.max() > 1:
         raise ValueError('empty or invalid blood opacity on lens')
     covered = int(np.count_nonzero(opacity >= 0.5))
     total = opacity.size
-    num, den = almost_full.as_integer_ratio()
-    category = ('full' if covered == total else 'almost-full' if covered * 100 * den >= total * num
-                else 'partial' if covered else 'clean')
+    f_num, f_den = full.as_integer_ratio()
+    a_num, a_den = almost_full.as_integer_ratio()
+    category = (
+        'full' if covered * 100 * f_den >= total * f_num
+        else 'almost-full' if covered * 100 * a_den >= total * a_num
+        else 'partial' if covered
+        else 'clean'
+    )
     return Coverage(covered, total, category)
 
 
-def detect(tf_dir: Path, paint: int, wear: str, team: str, seed: int, almost_full: Decimal) -> Coverage:
+def detect(
+    tf_dir: Path,
+    paint: int,
+    wear: str,
+    team: str,
+    seed: int,
+    almost_full: Decimal = Decimal(90),
+    full: Decimal = Decimal(99),
+) -> Coverage:
     from .compositor import Textures, render_blood
     from .geometry import lens_texels
     from .recipes import Recipes
@@ -43,4 +56,4 @@ def detect(tf_dir: Path, paint: int, wear: str, team: str, seed: int, almost_ful
     recipes = Recipes(tf_dir)
     graph = recipes.resolve(paint, wear, team)
     x, y = lens_texels(tf_dir, graph.width, graph.height)
-    return classify(render_blood(graph, Textures(recipes), seed, x, y), almost_full)
+    return classify(render_blood(graph, Textures(recipes), seed, x, y), almost_full, full)

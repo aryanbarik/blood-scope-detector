@@ -23,8 +23,26 @@
     "wear": "battle-scarred",
     "team": "red",
     "seed": "532608",
-    "expected": false,
-    "category": "almost-full"
+    "expected": true,
+    "category": "full"
+  },
+  {
+    "build": "26937511",
+    "paint": 437,
+    "wear": "battle-scarred",
+    "team": "red",
+    "seed": "15900429504075716002",
+    "expected": true,
+    "category": "full"
+  },
+  {
+    "build": "26937511",
+    "paint": 78,
+    "wear": "field-tested",
+    "team": "red",
+    "seed": "4425823016",
+    "expected": true,
+    "category": "full"
   },
   {
     "build": "26937511",

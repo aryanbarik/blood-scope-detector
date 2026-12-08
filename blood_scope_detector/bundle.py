@@ -320,5 +320,13 @@ class StandaloneBundle:
 
         return eval_blood(root)
 
-    def detect(self, paint: int, wear: str, team: str, seed: int, almost_full: Decimal = Decimal(95)) -> Coverage:
-        return classify(self.render_blood(paint, wear, team, seed), almost_full)
+    def detect(
+        self,
+        paint: int,
+        wear: str,
+        team: str,
+        seed: int,
+        almost_full: Decimal = Decimal(90),
+        full: Decimal = Decimal(99),
+    ) -> Coverage:
+        return classify(self.render_blood(paint, wear, team, seed), almost_full, full)

@@ -19,6 +19,16 @@ def cutoff(text: str) -> Decimal:
     return value
 
 
+def full_cutoff(text: str) -> Decimal:
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        value = Decimal('NaN')
+    if not value.is_finite() or not 0 < value <= 100:
+        raise argparse.ArgumentTypeError('expected a percentage in (0, 100]')
+    return value
+
+
 def _run_export(argv: list[str]) -> int:
     from .bundle import export_bundle
 
@@ -50,11 +60,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--team', choices=TEAMS, default='red')
     parser.add_argument('--tf-dir', type=Path, help='stock Team Fortress 2/tf directory (default: registered Steam library)')
     parser.add_argument('--bundle', type=Path, help='standalone .npz bundle exported via export-bundle (or set BLOOD_SCOPE_BUNDLE)')
-    parser.add_argument('--almost-full', type=cutoff, default=Decimal(95), metavar='PERCENT', help='minimum coverage for almost-full (default: 95)')
+    parser.add_argument('--almost-full', type=cutoff, default=Decimal(90), metavar='PERCENT', help='minimum coverage for almost-full (default: 90)')
+    parser.add_argument('--full', type=full_cutoff, default=Decimal(99), metavar='PERCENT', help='minimum coverage for full (default: 99)')
     args = parser.parse_args(args_in)
 
     if args.bundle is not None and args.tf_dir is not None:
         parser.error('specify either --bundle or --tf-dir, not both')
+    if not args.almost_full < args.full:
+        parser.error('--almost-full must be strictly less than --full')
 
     bundle_path = args.bundle
     if bundle_path is None and args.tf_dir is None:
@@ -66,9 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         if bundle_path is not None:
             from .bundle import StandaloneBundle
 
-            coverage = StandaloneBundle(bundle_path).detect(args.paint, args.wear, args.team, args.seed, args.almost_full)
+            coverage = StandaloneBundle(bundle_path).detect(args.paint, args.wear, args.team, args.seed, args.almost_full, args.full)
         else:
-            coverage = detect(tf_directory(args.tf_dir), args.paint, args.wear, args.team, args.seed, args.almost_full)
+            coverage = detect(tf_directory(args.tf_dir), args.paint, args.wear, args.team, args.seed, args.almost_full, args.full)
     except (ValueError, OSError, KeyError, RuntimeError, ImportError) as exc:
         print(f'blood-scope-detector: {exc}', file=sys.stderr)
         return 1
