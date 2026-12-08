@@ -47,7 +47,7 @@ python -m blood_scope_detector export-bundle blood_scope_bundle.npz
 Prints JSON metadata to stdout:
 
 ```json
-{"path": "blood_scope_bundle.npz", "bytes": 1318732, "paints": 177, "unique_trees": 355, "blood_textures": 8, "lens_texels": 11586}
+{"path": "blood_scope_bundle.npz", "bytes": 1307765, "paints": 177, "unique_trees": 28, "blood_textures": 8, "lens_texels": 11586}
 ```
 
 2. **Deploy `blood_scope_bundle.npz` (~1.3 MB)** to your server and pass it via `--bundle` or `BLOOD_SCOPE_BUNDLE`:
@@ -169,6 +169,10 @@ bundle = StandaloneBundle("/path/to/blood_scope_bundle.npz")
 
 # List all 177 supported paintkit IDs
 paint_ids: list[int] = bundle.supported_paints()
+
+# Optional: deduplicated blood-behavior profile ID (0 = always clean, e.g. FN/MW;
+# 157 standard War Paints share the same profile_id per wear, useful for caching)
+pid: int = bundle.profile_id(paint=437, wear="battle-scarred")
 
 # Classify a single item (milliseconds per call)
 cov = bundle.detect(

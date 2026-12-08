@@ -28,7 +28,19 @@ class BundleTests(unittest.TestCase):
     def test_bundle_is_compact_and_complete(self):
         self.assertLess(self.summary['bytes'], 3_000_000)
         self.assertGreaterEqual(self.summary['paints'], 177)
+        self.assertLessEqual(self.summary['unique_trees'], 30)
         self.assertEqual(self.summary['lens_texels'], 11586)
+        # FN / MW short-circuit to profile 0; standard War Paints share one profile
+        self.assertEqual(self.bundle.profile_id(305, 'factory-new'), 0)
+        self.assertEqual(self.bundle.profile_id(305, 'minimal-wear'), 0)
+        self.assertEqual(self.bundle.profile_id(109, 'battle-scarred'), self.bundle.profile_id(305, 'battle-scarred'))
+        self.assertEqual(self.bundle.profile_id(305, 'battle-scarred'), self.bundle.profile_id(437, 'battle-scarred'))
+        # Custom-blood and legacy skins have distinct profiles
+        distinct = {
+            self.bundle.profile_id(p, 'battle-scarred')
+            for p in (305, 427, 14, 64, 66, 78)
+        }
+        self.assertEqual(len(distinct), 6)
 
     def test_exact_parity_with_retail_cases(self):
         cases = json.loads((Path(__file__).parent / 'data' / 'retail_cases.json').read_text())

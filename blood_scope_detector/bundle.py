@@ -54,7 +54,22 @@ class _BundleNode:
     is_blood: bool = False
 
 
-def _serialize_node(node) -> dict:
+def _is_active_blood_node(node) -> bool:
+    if not node.is_blood:
+        return False
+    tex = node.params.get('texture', '').strip().replace('\\', '/').lower()
+    if not tex or tex == _BLANK_WHITE:
+        return False
+    if node.params.get('adjust_offset', '').strip() == '0':
+        return False
+    return True
+
+
+def _has_active_blood(node) -> bool:
+    return _is_active_blood_node(node) or any(_has_active_blood(c) for c in node.children)
+
+
+def _serialize_node(node, prune_after_blood: bool = True) -> dict:
     params = {k: node.params[k] for k in _RNG_PARAM_KEYS if k in node.params}
     if node.is_blood and 'texture' in node.params:
         params['texture'] = node.params['texture'].strip().replace('\\', '/').lower()
@@ -66,7 +81,18 @@ def _serialize_node(node) -> dict:
     if node.stickers:
         data['s'] = [float(st.weight) for st in node.stickers]
     if node.children:
-        data['c'] = [_serialize_node(c) for c in node.children]
+        children = node.children
+        if prune_after_blood:
+            # Drop trailing non-blood sibling subtrees: in pre-order DFS they
+            # are visited strictly after all blood stages and cannot affect
+            # blood RNG state or pixels.
+            last_blood = -1
+            for idx, child in enumerate(children):
+                if _has_active_blood(child):
+                    last_blood = idx
+            if last_blood >= 0:
+                children = children[:last_blood + 1]
+        data['c'] = [_serialize_node(c, prune_after_blood) for c in children]
     return data
 
 
@@ -154,16 +180,16 @@ def export_bundle(tf_dir: Path | str, out_path: Path | str) -> dict:
         raise ValueError('no applicable Sniper Rifle War Paints found')
 
     atlas_size: tuple[int, int] | None = None
+    # Profile 0 is always None (no active wear-blood stage, e.g. FN / MW).
     tree_index: dict[str, int] = {}
-    trees: list[dict] = []
+    trees: list[dict | None] = [None]
     paint_map: dict[str, dict[str, int]] = {}
     blood_tex_names: set[str] = set()
 
     def collect_blood_textures(node) -> None:
-        if node.is_blood and 'texture' in node.params:
+        if _is_active_blood_node(node):
             tname = node.params['texture'].strip().replace('\\', '/').lower()
-            if tname and tname != _BLANK_WHITE:
-                blood_tex_names.add(tname)
+            blood_tex_names.add(tname)
         for child in node.children:
             collect_blood_textures(child)
 
@@ -175,8 +201,11 @@ def export_bundle(tf_dir: Path | str, out_path: Path | str) -> dict:
                 atlas_size = (graph.width, graph.height)
             elif atlas_size != (graph.width, graph.height):
                 raise ValueError(f'inconsistent atlas size for paint {paint}: {(graph.width, graph.height)} != {atlas_size}')
+            if not _has_active_blood(graph.root):
+                wear_entries[wear] = 0
+                continue
             collect_blood_textures(graph.root)
-            serialized = _serialize_node(graph.root)
+            serialized = _serialize_node(graph.root, prune_after_blood=True)
             key = json.dumps(serialized, separators=(',', ':'), sort_keys=True)
             idx = tree_index.get(key)
             if idx is None:
@@ -248,7 +277,7 @@ class StandaloneBundle:
             self._lens_y = data['lens_y'].astype(np.float32)
             self._u0 = (self._lens_x + np.float32(0.5)) / np.float32(self.width)
             self._v0 = (self._lens_y + np.float32(0.5)) / np.float32(self.height)
-            self._trees = tuple(_deserialize_node(t) for t in meta['trees'])
+            self._trees = tuple(_deserialize_node(t) if t is not None else None for t in meta['trees'])
             self._paints: dict[int, dict[str, int]] = {
                 int(pid): wears for pid, wears in meta['paints'].items()
             }
@@ -264,17 +293,28 @@ class StandaloneBundle:
     def supported_paints(self) -> list[int]:
         return sorted(self._paints)
 
-    def render_blood(self, paint: int, wear: str, team: str, seed: int) -> np.ndarray:
+    def profile_id(self, paint: int, wear: str) -> int:
+        """Return the deduplicated blood-behavior profile ID for (paint, wear).
+
+        Two (paint, wear) pairs with the same profile_id produce identical blood
+        coverage for any seed (0 means always clean, e.g. FN / MW).
+        """
         if wear not in WEARS:
             raise ValueError(f'unsupported wear grade {wear!r}; expected one of {WEARS}')
-        if team not in TEAMS:
-            raise ValueError(f'unsupported team {team!r}; expected one of {TEAMS}')
         wear_map = self._paints.get(int(paint))
         if wear_map is None:
             raise KeyError(f'paint-kit {paint} is not in bundle or not applicable to Sniper Rifle')
-        root = self._trees[wear_map[wear]]
-        randoms = assign_random_params(root, seed)
+        return wear_map[wear]
+
+    def render_blood(self, paint: int, wear: str, team: str, seed: int) -> np.ndarray:
+        if team not in TEAMS:
+            raise ValueError(f'unsupported team {team!r}; expected one of {TEAMS}')
+        pid = self.profile_id(paint, wear)
         n_pts = self._u0.size
+        root = self._trees[pid]
+        if root is None:
+            return np.zeros(n_pts, dtype=np.float32)
+        randoms = assign_random_params(root, seed)
 
         def eval_blood(node: _BundleNode) -> np.ndarray:
             if not _has_blood(node):
